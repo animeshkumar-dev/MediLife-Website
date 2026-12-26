@@ -1,0 +1,26 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /medical_reports/{patientId}/{allPaths=**} {
+      allow read: if request.auth != null && (
+        request.auth.uid == patientId ||
+        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+      allow write: if request.auth != null
+        && request.auth.uid == patientId
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('application/pdf|image/jpeg|image/png');
+    }
+
+    match /financial_aid_docs/{patientId}/{allPaths=**} {
+      allow read: if request.auth != null && (
+        request.auth.uid == patientId ||
+        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role in ['ngo', 'admin']
+      );
+      allow write: if request.auth != null
+        && request.auth.uid == patientId
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('application/pdf|image/jpeg|image/png');
+    }
+  }
+}
